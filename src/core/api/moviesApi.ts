@@ -1,6 +1,6 @@
 import { MoviesApiResponse } from '@/core/types/api.types';
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || 'https://challenge.iugolabs.com/api/movies/';
+  process.env.NEXT_PUBLIC_API_BASE_URL || 'https://challenge.iugolabs.com/api/movies/search';
 
 export class MoviesApiError extends Error {
   constructor(
@@ -22,7 +22,6 @@ export class MoviesApiError extends Error {
  *
  * @example
  * const page1 = await fetchMoviesPage(1);
- * console.log(page1.data); // Array de películas
  */
 export async function fetchMoviesPage(
   page: number,
@@ -64,7 +63,6 @@ export async function fetchMoviesPage(
  *
  * @example
  * for await (const page of fetchAllMoviesPages(signal)) {
- *   console.log(`Page ${page.page}/${page.total_pages}`);
  *   processMovies(page.data);
  * }
  */
@@ -75,6 +73,10 @@ export async function* fetchAllMoviesPages(
   let currentPage = 1;
   let totalPages = 1;
   while (currentPage <= totalPages) {
+    if (signal?.aborted) {
+      throw new MoviesApiError('Request aborted', 408);
+    }
+
     const response = await fetchMoviesPage(currentPage, signal);
     totalPages = response.total_pages;
     yield response;
